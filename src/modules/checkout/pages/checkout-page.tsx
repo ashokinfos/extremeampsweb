@@ -41,7 +41,7 @@ import type { IStockIssue, IShippingRate, IShippingAddress } from '../types/chec
 
 const STEPS = ['Shipping Address', 'Delivery Options', 'Payment'];
 const PICKUP_PINCODE = '600001';
-const TERMS_VERSION = 'v1.1';
+const TERMS_VERSION = 'v1.2';
 
 const TERMS_AND_CONDITIONS = [
   'All purchases are final. No returns, refunds, or exchanges will be accepted after purchase.',
@@ -51,6 +51,8 @@ const TERMS_AND_CONDITIONS = [
   'By placing an order, the customer confirms they understand the product specifications and usage requirements.',
   'Orders once confirmed cannot be cancelled after processing or shipment.',
   'Please review product details carefully before completing your purchase.',
+  <>Orders are usually processed within <strong>3 to 5 business days</strong>.</>,
+  'The courier partner may vary based on our previous delivery experience and service availability.',
 ];
 
 const toShippingAddress = (a: IAddressInfo | ISaveAddress): IShippingAddress => ({
@@ -180,8 +182,8 @@ export default function CheckoutPage() {
     } catch (err: any) {
       setRatesError(
         err?.response?.data?.Message ||
-          err?.message ||
-          'Failed to fetch shipping rates. Please try again.'
+        err?.message ||
+        'Failed to fetch shipping rates. Please try again.'
       );
     } finally {
       setLoadingRates(false);
