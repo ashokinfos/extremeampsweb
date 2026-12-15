@@ -22,7 +22,7 @@ const ContactUs = () => {
           <Iconify icon="eva:pin-outline" width={24} sx={{ mr: 2, flexShrink: 0 }} />
           <Typography>
             <strong>Address:</strong>{' '}
-            No: 941A, Phase-II 32nd Street, Sathuvacheri, Vellore, Tamil Nadu — 632202
+            No: 941A, Phase-II 32nd Street, Sathuvacheri, Vellore, Tamil Nadu — 632009
           </Typography>
         </Box>
 
@@ -37,7 +37,7 @@ const ContactUs = () => {
           <Iconify icon="eva:phone-outline" width={24} sx={{ mr: 2, flexShrink: 0 }} />
           <Typography>
             <strong>Mobile:</strong>{' '}
-            <Link href={`tel:9092452542`}>9092452542</Link>{' '}
+            <Link href={`tel:9345999033`}>9345999033</Link>{' '}
           </Typography>
         </Box>
       </Paper>
