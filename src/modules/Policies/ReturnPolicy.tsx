@@ -62,8 +62,8 @@ const ReturnPolicy = () => {
               kiruaudios7@gmail.com
             </Link>{' '}
             /{' '}
-            <Link href={`tel:9092452542`} color="primary">
-              9092452542
+            <Link href={`tel:9345999033`} color="primary">
+              9345999033
             </Link>{' '}
             with your order number and reason for return.
           </Typography>
@@ -125,7 +125,7 @@ const ReturnPolicy = () => {
             📧 <Link href={`mailto:kiruaudios7@gmail.com`}>kiruaudios7@gmail.com</Link>
           </Typography>
           <Typography variant="body2">
-            📞 <Link href={`tel:9092452542`}>9092452542</Link>
+            📞 <Link href={`tel:9345999033`}>9345999033</Link>
           </Typography>
         </Box>
       </Box>

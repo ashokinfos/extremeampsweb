@@ -414,6 +414,11 @@ export default function CheckoutPage() {
                   Est. {rate.EstimatedDays} day{rate.EstimatedDays !== 1 ? 's' : ''} delivery
                   {/* {rate.IsCODAvailable ? ' · COD available' : ''} */}
                 </Typography>
+                {rate.Description && (
+                  <Typography variant="body2" color="text.secondary">
+                    {rate.Description}
+                  </Typography>
+                )}
               </Stack>
               <Typography variant="subtitle1" color="primary.main" fontWeight={700}>
                 {fCurrency(rate.Rate)}

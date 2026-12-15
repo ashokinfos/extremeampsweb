@@ -15,8 +15,11 @@ import { CartDrawer } from '@/modules/product-catalog/components/cart-drawer';
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Fab from '@mui/material/Fab';
+import Tooltip from '@mui/material/Tooltip';
 import { useTheme, alpha } from '@mui/material/styles';
 import LoginIcon from '@mui/icons-material/Login';
+import ContactSupportOutlinedIcon from '@mui/icons-material/ContactSupportOutlined';
 
 import { homeLayoutVars } from './css-vars';
 import { layoutClasses } from '../core/classes';
@@ -179,6 +182,36 @@ export function HomeLayout({
   return (
     <SearchProvider>
       <CartDrawer />
+      <Tooltip title="Request a Product" placement="left">
+        <Fab
+          component={RouterLink}
+          href="/product-enquiry"
+          aria-label="Request an unavailable product"
+          sx={{
+            position: 'fixed',
+            right: { xs: 16, sm: 24 },
+            bottom: { xs: 20, sm: 28 },
+            zIndex: theme.zIndex.speedDial,
+            color: '#062B3D',
+            bgcolor: '#00E5FF',
+            animation: 'requestProductPulse 2.4s ease-in-out infinite',
+            '@keyframes requestProductPulse': {
+              '0%, 100%': {
+                boxShadow: '0 4px 16px rgba(0, 229, 255, 0.28)',
+                backgroundColor: '#00E5FF',
+              },
+              '50%': {
+                boxShadow: '0 4px 24px 5px rgba(0, 229, 255, 0.6)',
+                backgroundColor: '#4DF0FF',
+              },
+            },
+            '&:hover': { bgcolor: '#7AF4FF' },
+            '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+          }}
+        >
+          <ContactSupportOutlinedIcon />
+        </Fab>
+      </Tooltip>
       <LayoutSection
         /** **************************************
          * @Header
