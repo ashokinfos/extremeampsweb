@@ -21,6 +21,7 @@ export interface IShippingRateRequest {
 
 export interface IShippingRate {
   CourierName: string;
+  Description?: string | null;
   CourierCompanyId: number;
   Rate: number;
   EstimatedDays: number;
