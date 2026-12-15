@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import { toast } from 'react-toastify';
 import { DashboardContent } from '@/shared/layouts/home';
 import { productEnquiryService } from '../services/productEnquiryService';
@@ -9,6 +11,7 @@ import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Grid from '@mui/material/Grid';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
@@ -19,17 +22,58 @@ import { Iconify } from '@/shared/components/iconify';
 const MAX_IMAGES = 3;
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 
+const initialValues = {
+  customerName: '',
+  phoneNumber: '',
+  email: '',
+  productName: '',
+  productDescription: '',
+};
+
+const validationSchema = Yup.object({
+  customerName: Yup.string().trim().max(150, 'Name must be 150 characters or fewer').required('Customer name is required'),
+  phoneNumber: Yup.string()
+    .trim()
+    .required('Phone number is required')
+    .matches(/^[0-9+()\s-]{7,30}$/, 'Enter a valid phone number'),
+  email: Yup.string()
+    .trim()
+    .max(254, 'Email must be 254 characters or fewer')
+    .email('Enter a valid email address'),
+  productName: Yup.string().trim().max(200, 'Product name must be 200 characters or fewer').required('Product name is required'),
+  productDescription: Yup.string()
+    .trim()
+    .max(5000, 'Product description must be 5000 characters or fewer')
+    .required('Product description is required'),
+});
+
 export default function ProductEnquiryView() {
-  const [customerName, setCustomerName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
-  const [productName, setProductName] = useState('');
-  const [productDescription, setProductDescription] = useState('');
   const [images, setImages] = useState<File[]>([]);
-  const [submitting, setSubmitting] = useState(false);
 
   const previews = useMemo(() => images.map((file) => ({ file, url: URL.createObjectURL(file) })), [images]);
   useEffect(() => () => previews.forEach(({ url }) => URL.revokeObjectURL(url)), [previews]);
+
+  const formik = useFormik({
+    initialValues,
+    validationSchema,
+    onSubmit: async (values, { resetForm }) => {
+      try {
+        const result = await productEnquiryService.create({
+          CustomerName: values.customerName.trim(),
+          PhoneNumber: values.phoneNumber.trim(),
+          Email: values.email.trim(),
+          ProductName: values.productName.trim(),
+          ProductDescription: values.productDescription.trim(),
+          Images: images,
+        });
+        toast.success(result.Message || 'Your product enquiry has been submitted.');
+        resetForm();
+        setImages([]);
+      } catch {
+        // The API interceptor displays the returned error message.
+      }
+    },
+  });
 
   const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
@@ -49,79 +93,88 @@ export default function ProductEnquiryView() {
     setImages((current) => [...current, ...selected]);
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitting(true);
-    try {
-      const result = await productEnquiryService.create({
-        CustomerName: customerName.trim(),
-        PhoneNumber: phoneNumber.trim(),
-        Email: email.trim(),
-        ProductName: productName.trim(),
-        ProductDescription: productDescription.trim(),
-        Images: images,
-      });
-      toast.success(result.Message || 'Your product enquiry has been submitted.');
-      setCustomerName('');
-      setPhoneNumber('');
-      setEmail('');
-      setProductName('');
-      setProductDescription('');
-      setImages([]);
-    } catch {
-      // The API interceptor displays the returned error message.
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <DashboardContent maxWidth="md">
-      <Paper elevation={2} sx={{ p: { xs: 2.5, sm: 4 }, mt: 4, mb: 5 }}>
-        <Typography variant="h4" align="center" gutterBottom>
+      <Paper elevation={2} sx={{ p: { xs: 2, sm: 3 }, mt: { xs: 2, sm: 3 }, mb: 4 }}>
+        <Typography variant="h5" align="center" gutterBottom>
           Request an Unavailable Product
         </Typography>
-        <Typography color="text.secondary" align="center" sx={{ mb: 3 }}>
-          Tell us what you are looking for and our team will get back to you.
+        <Typography color="text.secondary" align="center" sx={{ mb: 2.5, mx: 'auto', maxWidth: 620 }}>
+          Looking for an amplifier board or audio product that is unavailable in our store? Share the details below and the Extreme Amps team will get back to you.
         </Typography>
 
-        <Box component="form" onSubmit={handleSubmit}>
-          <Stack spacing={2.5}>
-            <TextField
-              required fullWidth label="Customer Name" value={customerName}
-              onChange={(event) => setCustomerName(event.target.value)} inputProps={{ maxLength: 150 }}
-            />
-            <TextField
-              required fullWidth label="Phone Number" type="tel" value={phoneNumber}
-              onChange={(event) => setPhoneNumber(event.target.value)} inputProps={{ maxLength: 30, pattern: '[0-9+()\\s-]{7,30}' }}
-              helperText="Enter a valid phone number."
-            />
-            <TextField
-              fullWidth label="Email ID (optional)" type="email" value={email}
-              onChange={(event) => setEmail(event.target.value)} inputProps={{ maxLength: 254 }}
-            />
-            <TextField
-              required fullWidth label="Product Name" value={productName}
-              onChange={(event) => setProductName(event.target.value)} inputProps={{ maxLength: 200 }}
-            />
-            <TextField
-              required fullWidth multiline minRows={4} label="Product Description" value={productDescription}
-              onChange={(event) => setProductDescription(event.target.value)} inputProps={{ maxLength: 5000 }}
-            />
+        <Box component="form" onSubmit={formik.handleSubmit} noValidate>
+          <Stack spacing={2}>
+            <Grid container spacing={1.5}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  required fullWidth size="small" label="Your name" name="customerName"
+                  value={formik.values.customerName} onChange={formik.handleChange} onBlur={formik.handleBlur}
+                  inputProps={{ maxLength: 150 }}
+                  error={formik.touched.customerName && Boolean(formik.errors.customerName)}
+                  helperText={formik.touched.customerName && formik.errors.customerName}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  required fullWidth size="small" label="Phone number" type="tel" name="phoneNumber"
+                  value={formik.values.phoneNumber} onChange={formik.handleChange} onBlur={formik.handleBlur}
+                  inputProps={{ maxLength: 30 }}
+                  error={formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)}
+                  helperText={formik.touched.phoneNumber ? formik.errors.phoneNumber : 'We will use this to contact you.'}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  fullWidth size="small" label="Email (optional)" type="email" name="email"
+                  value={formik.values.email} onChange={formik.handleChange} onBlur={formik.handleBlur}
+                  inputProps={{ maxLength: 254 }}
+                  error={formik.touched.email && Boolean(formik.errors.email)}
+                  helperText={formik.touched.email && formik.errors.email}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  required fullWidth size="small" label="Product name" name="productName"
+                  value={formik.values.productName} onChange={formik.handleChange} onBlur={formik.handleBlur}
+                  inputProps={{ maxLength: 200 }}
+                  error={formik.touched.productName && Boolean(formik.errors.productName)}
+                  helperText={formik.touched.productName && formik.errors.productName}
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  required fullWidth size="small" multiline minRows={3} label="Product details" name="productDescription"
+                  placeholder="Include model, specifications, or a link if you have one."
+                  value={formik.values.productDescription} onChange={formik.handleChange} onBlur={formik.handleBlur}
+                  inputProps={{ maxLength: 5000 }}
+                  error={formik.touched.productDescription && Boolean(formik.errors.productDescription)}
+                  helperText={formik.touched.productDescription ? formik.errors.productDescription : 'Describe the product you are looking for.'}
+                />
+              </Grid>
+            </Grid>
 
-            <Box>
-              <Button component="label" variant="outlined" startIcon={<Iconify icon="solar:cloud-upload-bold" />}>
-                Add product images ({images.length}/{MAX_IMAGES})
-                <input hidden type="file" accept="image/*" multiple onChange={handleImageSelect} />
-              </Button>
-              <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 0.75 }}>
-                Optional. Up to 3 images, 3 MB each.
-              </Typography>
+            <Box sx={{ p: 1.5, border: (theme) => `1px dashed ${theme.palette.divider}`, borderRadius: 1.5 }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+                <Button
+                  component="label"
+                  variant="outlined"
+                  size="small"
+                  disabled={images.length >= MAX_IMAGES}
+                  startIcon={<Iconify icon="solar:cloud-upload-bold" />}
+                >
+                  Add photos ({images.length}/{MAX_IMAGES})
+                  <input hidden type="file" accept="image/*" multiple onChange={handleImageSelect} />
+                </Button>
+                <Typography variant="caption" color="text.secondary">
+                  Optional · up to 3 images, 3 MB each
+                </Typography>
+              </Stack>
               {!!previews.length && (
-                <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+                <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
                   {previews.map(({ file, url }, index) => (
                     <Box key={`${file.name}-${file.lastModified}-${index}`} sx={{ position: 'relative' }}>
-                      <Box component="img" src={url} alt={file.name} sx={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 1 }} />
+                      <Box component="img" src={url} alt={file.name} sx={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 1 }} />
                       <IconButton
                         aria-label={`Remove ${file.name}`} size="small" onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
                         sx={{ position: 'absolute', top: 2, right: 2, bgcolor: 'background.paper' }}
@@ -134,8 +187,19 @@ export default function ProductEnquiryView() {
               )}
             </Box>
 
-            <Button type="submit" variant="contained" size="large" disabled={submitting}>
-              {submitting ? <CircularProgress size={24} color="inherit" /> : 'Submit Enquiry'}
+            <Button
+              type="submit"
+              variant="contained"
+              size="medium"
+              disabled={formik.isSubmitting}
+              sx={{ alignSelf: { xs: 'center', sm: 'flex-end' }, minWidth: 170 }}
+            >
+              {formik.isSubmitting ? (
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <CircularProgress size={18} color="inherit" />
+                  <span>Submitting…</span>
+                </Stack>
+              ) : 'Submit request'}
             </Button>
           </Stack>
         </Box>
