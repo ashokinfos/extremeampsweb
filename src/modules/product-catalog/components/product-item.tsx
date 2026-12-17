@@ -8,9 +8,12 @@ import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 
+import useAuth from '@/modules/auth/contexts/hooks/useAuth';
 import type { ICatalogVariant } from '../types/productTypes';
 
 // ----------------------------------------------------------------------
@@ -19,7 +22,7 @@ const PLACEHOLDER_IMG = '/assets/placeholder.png';
 
 // Fixed height of the info section so cards in the same row align perfectly.
 // 2 lines of name (1.43 * 13px * 2 ≈ 37px) + price row (24px) + padding (24px)
-const INFO_HEIGHT = 88;
+const INFO_HEIGHT = 104;
 
 function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -32,8 +35,12 @@ function formatINR(amount: number): string {
 // ----------------------------------------------------------------------
 
 export function ProductItem({ product }: { product: ICatalogVariant }) {
+  const { user } = useAuth();
+  const isCustomer = user?.Roles?.split('|').some((role) => role.trim().toLowerCase() === 'customer') ?? false;
   const hasDiscount = product.DiscountedPrice > 0 && product.DiscountedPrice < product.SellingPrice;
   const effectivePrice = hasDiscount ? product.DiscountedPrice : product.SellingPrice;
+  const identifiers = [product.ProductCode, product.SKU].filter(Boolean);
+  const identifierText = identifiers.join(' · ');
   const productUrl = `/product/${toProductSlug(product.ProductName, product.Id, product.CategoryName)}`;
   const imgAlt = `${product.ProductName}${product.CategoryName ? ` — ${product.CategoryName}` : ''} | Extreme Amps`;
 
@@ -75,11 +82,7 @@ export function ProductItem({ product }: { product: ICatalogVariant }) {
 
       {/* Square image area — proper <a> link so Google can crawl product URLs */}
       <Box
-        component={NextLink}
-        href={productUrl}
-        aria-label={`View ${product.ProductName}`}
         sx={{
-          display: 'block',
           position: 'relative',
           width: '100%',
           paddingTop: '100%',
@@ -87,26 +90,37 @@ export function ProductItem({ product }: { product: ICatalogVariant }) {
           overflow: 'hidden',
           borderBottom: '1px solid',
           borderColor: 'divider',
-          textDecoration: 'none',
         }}
       >
         <Box
-          component="img"
-          alt={imgAlt}
-          src={
-            product.ImageUrl
-              ? `${product.ImageUrl}?w=300&h=300&fit=crop&auto=format`
-              : PLACEHOLDER_IMG
-          }
+          component={NextLink}
+          href={productUrl}
+          aria-label={`View ${product.ProductName}`}
           sx={{
+            display: 'block',
             position: 'absolute',
             inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            p: 1.5,
+            textDecoration: 'none',
           }}
-        />
+        >
+          <Box
+            component="img"
+            alt={imgAlt}
+            src={
+              product.ImageUrl
+                ? `${product.ImageUrl}?w=300&h=300&fit=crop&auto=format`
+                : PLACEHOLDER_IMG
+            }
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              p: 1.5,
+            }}
+          />
+        </Box>
       </Box>
 
       {/* Info section — fixed height keeps all cards in a row aligned */}
@@ -142,6 +156,38 @@ export function ProductItem({ product }: { product: ICatalogVariant }) {
         >
           {product.ProductName}
         </Typography>
+
+        {!isCustomer && identifierText && (
+          <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0, mt: 0.25 }}>
+            <Typography
+              variant="caption"
+              title={identifierText}
+              sx={{
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                color: 'text.secondary',
+                fontSize: '0.65rem',
+                lineHeight: 1.2,
+              }}
+            >
+              {identifierText}
+            </Typography>
+            <Tooltip title="Copy Product Code and SKU">
+              <IconButton
+                aria-label="Copy Product Code and SKU"
+                size="small"
+                onClick={() => {
+                  void navigator.clipboard.writeText(identifierText).catch(() => {});
+                }}
+                sx={{ p: 0.25, flexShrink: 0 }}
+              >
+                <ContentCopyIcon sx={{ fontSize: 13 }} />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        )}
 
         {/* Price row */}
         <Stack direction="row" justifyContent="space-between" alignItems="center" mt={0.5}>
