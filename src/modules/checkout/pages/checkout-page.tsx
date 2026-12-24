@@ -32,10 +32,17 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import CircularProgress from '@mui/material/CircularProgress';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 
 import { checkoutService } from '../services/checkoutService';
 
-import type { IStockIssue, IShippingRate, IShippingAddress } from '../types/checkoutTypes';
+import type {
+  IInitiatePaymentResponse,
+  IStockIssue,
+  IShippingRate,
+  IShippingAddress,
+} from '../types/checkoutTypes';
 
 // ----------------------------------------------------------------------
 
@@ -72,7 +79,7 @@ const toShippingAddress = (a: IAddressInfo | ISaveAddress): IShippingAddress => 
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, fetchCart } = useCart();
+  const { cart, fetchCart, updateItem, removeItem } = useCart();
 
   const [activeStep, setActiveStep] = useState(0);
   const [address, setAddress] = useState<IShippingAddress | null>(null);
@@ -94,6 +101,7 @@ export default function CheckoutPage() {
   // Payment
   const [loadingPayment, setLoadingPayment] = useState(false);
   const [stockErrors, setStockErrors] = useState<IStockIssue[]>([]);
+  const [stockActionItemId, setStockActionItemId] = useState<string | null>(null);
 
   // Terms & Conditions
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
@@ -211,8 +219,12 @@ export default function CheckoutPage() {
         TermsVersion: TERMS_VERSION,
       });
       if (!result.Status) {
-        if (result.OutOfStockItems?.length) {
-          setStockErrors(result.OutOfStockItems);
+        const outOfStockItems =
+          result.OutOfStockItems ??
+          (result as IInitiatePaymentResponse & { outOfStockItems?: IStockIssue[] })
+            .outOfStockItems;
+        if (outOfStockItems?.length) {
+          setStockErrors(outOfStockItems);
         } else {
           toast.error(result.Message || 'Failed to initiate payment');
         }
@@ -220,10 +232,53 @@ export default function CheckoutPage() {
       }
       sessionStorage.setItem('pendingOrderId', result.MerchantOrderId);
       window.location.href = result.PaymentUrl;
-    } catch {
-      toast.error('Payment initiation failed. Please try again.');
+    } catch (err: any) {
+      // The API returns stock validation failures as HTTP 400, so Axios rejects
+      // the request and puts the useful response payload on error.response.data.
+      const responseData = err?.response?.data;
+      const outOfStockItems =
+        responseData?.OutOfStockItems ?? responseData?.outOfStockItems;
+
+      if (Array.isArray(outOfStockItems) && outOfStockItems.length > 0) {
+        setStockErrors(outOfStockItems);
+      } else {
+        toast.error(
+          responseData?.Message ||
+            responseData?.message ||
+            'Payment initiation failed. Please try again.'
+        );
+      }
     } finally {
       setLoadingPayment(false);
+    }
+  };
+
+  const handleReduceStockQuantity = async (itemId: string, variantId: string, quantity: number) => {
+    setStockActionItemId(itemId);
+    try {
+      const isLoggedIn = !!localStorage.getItem('EcomAccessToken');
+      await updateItem(itemId, quantity, isLoggedIn, variantId);
+      setStockErrors((current) => current.filter((issue) => issue.VariantName !== items.find((item) => item.Id === itemId)?.VariantName));
+      toast.success(`Quantity updated to ${quantity}`);
+    } catch {
+      toast.error('Could not update this item. Please try again.');
+    } finally {
+      setStockActionItemId(null);
+    }
+  };
+
+  const handleRemoveStockItem = async (itemId: string, variantId: string) => {
+    setStockActionItemId(itemId);
+    try {
+      const isLoggedIn = !!localStorage.getItem('EcomAccessToken');
+      const variantName = items.find((item) => item.Id === itemId)?.VariantName;
+      await removeItem(itemId, isLoggedIn, variantId);
+      setStockErrors((current) => current.filter((issue) => issue.VariantName !== variantName));
+      toast.success('Item removed from cart');
+    } catch {
+      toast.error('Could not remove this item. Please try again.');
+    } finally {
+      setStockActionItemId(null);
     }
   };
 
@@ -452,15 +507,111 @@ export default function CheckoutPage() {
   const renderPaymentStep = () => (
     <Stack spacing={2.5}>
       {stockErrors.length > 0 && (
-        <Alert severity="error">
-          <Typography variant="body2" fontWeight={600} mb={0.5}>
-            Some items are out of stock:
-          </Typography>
-          {stockErrors.map((s) => (
-            <Typography key={s.VariantName} variant="body2">
-              • {s.VariantName} — requested {s.Requested}, available {s.Available}
-            </Typography>
-          ))}
+        <Alert severity="error" sx={{ alignItems: 'flex-start' }}>
+          <Stack spacing={1.5} sx={{ width: '100%' }}>
+            <Box>
+              <Typography variant="subtitle2" fontWeight={700}>
+                Some cart items need attention
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Stock changed before checkout. Update the quantities below and try again.
+              </Typography>
+            </Box>
+            <Stack component="ul" spacing={1} sx={{ p: 0, m: 0, listStyle: 'none' }}>
+              {stockErrors.map((issue, index) => {
+                const matchingCartItem = items.find(
+                  (item) =>
+                    item.VariantName === issue.VariantName &&
+                    item.Quantity === issue.Requested
+                ) ?? items.find((item) => item.VariantName === issue.VariantName);
+                const productName = issue.ProductName || matchingCartItem?.ProductName;
+                const sku = issue.SKU || matchingCartItem?.SKU;
+
+                return (
+                  <Box
+                    component="li"
+                    key={`${issue.VariantName}-${issue.Requested}-${index}`}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: 1.5,
+                      bgcolor: 'background.paper',
+                      border: '1px solid',
+                      borderColor: 'error.light',
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      spacing={1.5}
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    >
+                      {matchingCartItem?.ImageUrl && (
+                        <Box
+                          component="img"
+                          src={matchingCartItem.ImageUrl}
+                          alt={productName || issue.VariantName}
+                          sx={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 1 }}
+                        />
+                      )}
+                      <Box flex={1} minWidth={0}>
+                        <Typography variant="body2" fontWeight={700}>
+                          {productName || issue.VariantName}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {productName ? `${issue.VariantName} · ` : ''}
+                          {sku ? `SKU ${sku}` : 'This item is in your cart'}
+                        </Typography>
+                        <Stack direction="row" spacing={0.75} alignItems="center" mt={0.75}>
+                          <Typography variant="caption" color="text.secondary">
+                            {issue.Available > 0
+                              ? `Only ${issue.Available} available · ${issue.Requested} in cart`
+                              : `${issue.Requested} in cart · currently unavailable`}
+                          </Typography>
+                        </Stack>
+                      </Box>
+                      <Chip
+                        size="small"
+                        color={issue.Available === 0 ? 'error' : 'warning'}
+                        label={issue.Available === 0 ? 'Unavailable' : 'Low stock'}
+                      />
+                    </Stack>
+                    {matchingCartItem && (
+                      <Stack direction="row" spacing={1} justifyContent="flex-end" mt={1.25}>
+                        {issue.Available > 0 && matchingCartItem.Quantity > issue.Available && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            disabled={stockActionItemId === matchingCartItem.Id}
+                            onClick={() =>
+                              handleReduceStockQuantity(
+                                matchingCartItem.Id,
+                                matchingCartItem.VariantId,
+                                issue.Available
+                              )
+                            }
+                          >
+                            Reduce to {issue.Available}
+                          </Button>
+                        )}
+                        <Button
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                          disabled={stockActionItemId === matchingCartItem.Id}
+                          onClick={() =>
+                            handleRemoveStockItem(matchingCartItem.Id, matchingCartItem.VariantId)
+                          }
+                          startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={16} />}
+                        >
+                          Remove item
+                        </Button>
+                        {stockActionItemId === matchingCartItem.Id && <CircularProgress size={18} />}
+                      </Stack>
+                    )}
+                  </Box>
+                );
+              })}
+            </Stack>
+          </Stack>
         </Alert>
       )}
       <Alert severity="info">

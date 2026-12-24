@@ -41,7 +41,9 @@ export interface IReInitiateCheckout {
 }
 
 export interface IStockIssue {
+  ProductName?: string;
   VariantName: string;
+  SKU?: string;
   Available: number;
   Requested: number;
 }
