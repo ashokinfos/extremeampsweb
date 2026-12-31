@@ -46,32 +46,31 @@ export default function ProductsView({ initialSearch = '' }: { initialSearch?: s
   const previousCommitted = useRef(committed);
   const previousInitialSearch = useRef(initialSearch);
 
+  const navigateToPage = useCallback((nextPage: number) => {
+    setPage(nextPage);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPage > 1) params.set('page', String(nextPage));
+    else params.delete('page');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
   useEffect(() => {
     const queryPage = Number(searchParams.get('page'));
     setPage(Number.isInteger(queryPage) && queryPage > 0 ? queryPage : 1);
   }, [searchParams]);
 
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (page > 1) params.set('page', String(page));
-    else params.delete('page');
-    const query = params.toString();
-    if (query !== searchParams.toString()) {
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }
-  }, [page, pathname, router, searchParams]);
-
-  useEffect(() => {
-    if (previousCommitted.current !== committed) setPage(1);
+    if (previousCommitted.current !== committed) navigateToPage(1);
     previousCommitted.current = committed;
     setFilters((prev) => ({ ...prev, search: committed }));
-  }, [committed]);
+  }, [committed, navigateToPage]);
 
   useEffect(() => {
-    if (previousInitialSearch.current !== initialSearch) setPage(1);
+    if (previousInitialSearch.current !== initialSearch) navigateToPage(1);
     previousInitialSearch.current = initialSearch;
     setFilters((prev) => ({ ...prev, search: initialSearch }));
-  }, [initialSearch]);
+  }, [initialSearch, navigateToPage]);
 
   useEffect(() => {
     catalogService.getCategories().then((cats) => {
@@ -109,15 +108,15 @@ export default function ProductsView({ initialSearch = '' }: { initialSearch?: s
   }, []);
 
   const handleSetFilters = useCallback((update: Partial<FiltersProps>) => {
-    setPage(1);
+    navigateToPage(1);
     setFilters((prev) => ({ ...prev, ...update }));
-  }, []);
+  }, [navigateToPage]);
 
   const handleResetFilter = useCallback(() => {
-    setPage(1);
+    navigateToPage(1);
     clearSearch();
     setFilters(defaultFilters);
-  }, [clearSearch]);
+  }, [clearSearch, navigateToPage]);
 
   const canReset = JSON.stringify(filters) !== JSON.stringify(defaultFilters);
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
@@ -193,7 +192,7 @@ export default function ProductsView({ initialSearch = '' }: { initialSearch?: s
           count={totalPages}
           page={page}
           color="primary"
-          onChange={(_, value) => setPage(value)}
+          onChange={(_, value) => navigateToPage(value)}
           sx={{ mt: 8, mx: 'auto' }}
         />
       )}
