@@ -88,7 +88,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const productCategories = [product.CategoryName, ...(product.CategoryNames ?? [])]
     .map((category: string | null | undefined) => category?.trim())
-    .filter((category): category is string => Boolean(category));
+    .filter((category): category is string => Boolean(category));    
   const savedKeywords = product.Keyword?.split(',')
     .map((keyword: string) => keyword.trim())
     .filter(Boolean) ?? [];
@@ -111,9 +111,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       (item) => typeof item === 'string' && item.toLowerCase() === keyword.toLowerCase()
     ) === index
   );
-
-  console.log('generateMetadata', { product, selectedVariant, keywords });
-
+  
   return {
     title: product.Name,
     description: metaDesc,

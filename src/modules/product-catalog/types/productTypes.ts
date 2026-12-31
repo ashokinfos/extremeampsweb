@@ -78,6 +78,7 @@ export interface ICatalogVariant {
   ProductId: string;
   ProductCode: string;
   ProductName: string;
+  ProductKeyword: string;
   ProductDescription: string;
   CategoryName: string;
   MetrixWeight: number;

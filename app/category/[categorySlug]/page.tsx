@@ -72,8 +72,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const storedDescription = category?.Description?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   const descriptionSource = storedDescription || rawDesc;
   const seoDescription = descriptionSource.slice(0, 155) + (descriptionSource.length > 155 ? '…' : '');
-  const keywords = [categoryName, ...products.map((product) => product.ProductName)]
-    .filter((keyword, index, allKeywords) =>
+  const keywords = [
+    categoryName,
+    ...products.flatMap((product) => [
+      product.ProductName,
+      ...(product.ProductKeyword?.split(',') ?? []),
+    ]),
+  ]
+    .map((keyword) => keyword?.trim())
+    .filter((keyword, index, allKeywords): keyword is string =>
       Boolean(keyword) &&
       allKeywords.findIndex((item) => item?.toLowerCase() === keyword?.toLowerCase()) === index
     );
