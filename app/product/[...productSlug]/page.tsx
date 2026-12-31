@@ -18,9 +18,7 @@ const API_BASE = process.env.API_INTERNAL_BASE_URL ?? process.env.API_BASE_URL;
 
 async function fetchProduct(variantId: string) {
   if (!API_BASE) return null;
-  try {
-    console.log(`Fetching product variant ${variantId} from API...`);
-    console.log(`API_BASE: ${API_BASE}`);
+  try {    
     const res = await fetch(`${API_BASE}/product/detail/variant/${variantId}`, {
       headers: serverFetchHeaders(),
       next: { revalidate: 3600 },
