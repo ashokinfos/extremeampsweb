@@ -86,18 +86,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     selectedVariant?.DiscountedPrice < selectedVariant?.SellingPrice;
   const price = hasDiscount ? selectedVariant.DiscountedPrice : selectedVariant?.SellingPrice ?? 0;
 
+  const productCategories = [product.CategoryName, ...(product.CategoryNames ?? [])]
+    .map((category: string | null | undefined) => category?.trim())
+    .filter((category): category is string => Boolean(category));    
+  const savedKeywords = product.Keyword?.split(',')
+    .map((keyword: string) => keyword.trim())
+    .filter(Boolean) ?? [];
   const keywords = [
-    product.Name,
-    product.CategoryName,
-    'Class D Amplifier Manufacturer India',
-    'OEM Audio PCB Assembly',
-    'buy amplifier board India',
-    'Extreme Amps',
-    selectedVariant?.SKU,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
+    ...savedKeywords,
+    ...productCategories,
+    ...(!savedKeywords.length
+      ? [
+          product.Name,
+          'Class D Amplifier Manufacturer India',
+          'OEM Audio PCB Assembly',
+          'buy amplifier board India',
+          'Extreme Amps',
+          selectedVariant?.SKU,
+        ].filter((keyword): keyword is string => Boolean(keyword))
+      : []),
+  ].filter((keyword, index, allKeywords): keyword is string =>
+    typeof keyword === 'string' &&
+    allKeywords.findIndex(
+      (item) => typeof item === 'string' && item.toLowerCase() === keyword.toLowerCase()
+    ) === index
+  );
+  
   return {
     title: product.Name,
     description: metaDesc,
