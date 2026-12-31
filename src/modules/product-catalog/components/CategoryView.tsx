@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import NextLink from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import Box from '@mui/material/Box';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
@@ -138,6 +138,11 @@ function CategorySidebar({
 export function CategoryView({ categoryName }: Props) {
   const params = useParams<{ categorySlug: string }>();
   const categoryId = idFromCategorySlug(params?.categorySlug ?? '');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialPage = Number(searchParams.get('page'));
+  const previousCategoryId = useRef(categoryId);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -145,16 +150,33 @@ export function CategoryView({ categoryName }: Props) {
 
   const [products, setProducts] = useState<ICatalogVariant[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() =>
+    Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
+  );
   const [sortBy, setSortBy] = useState('featured');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const navigateToPage = useCallback((nextPage: number) => {
+    setPage(nextPage);
+    const queryParams = new URLSearchParams(searchParams.toString());
+    if (nextPage > 1) queryParams.set('page', String(nextPage));
+    else queryParams.delete('page');
+    const query = queryParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
   // Reset to page 1 when navigating to a different category
   useEffect(() => {
-    setPage(1);
-  }, [categoryId]);
+    if (previousCategoryId.current !== categoryId) navigateToPage(1);
+    previousCategoryId.current = categoryId;
+  }, [categoryId, navigateToPage]);
+
+  useEffect(() => {
+    const queryPage = Number(searchParams.get('page'));
+    setPage(Number.isInteger(queryPage) && queryPage > 0 ? queryPage : 1);
+  }, [searchParams]);
 
   const [categories, setCategories] = useState<ICatalogCategory[]>([]);
   const [catLoading, setCatLoading] = useState(true);
@@ -192,13 +214,13 @@ export function CategoryView({ categoryName }: Props) {
   }, [categoryId, page, search, sortBy]);
 
   const submitSearch = () => {
-    setPage(1);
+    navigateToPage(1);
     setSearch(searchInput.trim());
   };
 
   const clearSearch = () => {
     setSearchInput('');
-    setPage(1);
+    navigateToPage(1);
     setSearch('');
   };
 
@@ -336,7 +358,7 @@ export function CategoryView({ categoryName }: Props) {
               </IconButton>
               <ProductSort
                 sortBy={sortBy}
-                onSort={(val) => { setPage(1); setSortBy(val); }}
+                onSort={(val) => { navigateToPage(1); setSortBy(val); }}
                 options={[
                   { value: 'featured', label: 'Featured' },
                   { value: 'newest', label: 'Newest' },
@@ -398,7 +420,7 @@ export function CategoryView({ categoryName }: Props) {
               count={totalPages}
               page={page}
               color="primary"
-              onChange={(_, value) => setPage(value)}
+              onChange={(_, value) => navigateToPage(value)}
               sx={{ mt: 8, mx: 'auto', display: 'flex', justifyContent: 'center' }}
             />
           )}

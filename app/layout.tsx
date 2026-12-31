@@ -106,7 +106,7 @@ const localBusinessLd = {
     streetAddress: 'No: 941A, Phase-II 32nd Street, Sathuvacheri',
     addressLocality: 'Vellore',
     addressRegion: 'Tamil Nadu',
-    postalCode: '632202',
+    postalCode: '632009',
     addressCountry: 'IN',
   },
   geo: {

@@ -21,6 +21,7 @@ export interface IShippingRateRequest {
 
 export interface IShippingRate {
   CourierName: string;
+  Description?: string | null;
   CourierCompanyId: number;
   Rate: number;
   EstimatedDays: number;
@@ -40,7 +41,9 @@ export interface IReInitiateCheckout {
 }
 
 export interface IStockIssue {
+  ProductName?: string;
   VariantName: string;
+  SKU?: string;
   Available: number;
   Requested: number;
 }

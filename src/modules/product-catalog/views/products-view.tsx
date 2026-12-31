@@ -1,6 +1,7 @@
 ﻿'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardContent } from '@/shared/layouts/home';
 import { useSearch } from '@/shared/contexts/SearchContext';
 
@@ -27,26 +28,49 @@ const defaultFilters: FiltersProps = {
 };
 
 export default function ProductsView({ initialSearch = '' }: { initialSearch?: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialPage = Number(searchParams.get('page'));
+  const { committed, clearSearch } = useSearch();
   const [sortBy, setSortBy] = useState('featured');
   const [products, setProducts] = useState<ICatalogVariant[]>([]);
   const [banners, setBanners] = useState<IBanner[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() =>
+    Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
+  );
   const [openFilter, setOpenFilter] = useState(false);
   const [filters, setFilters] = useState<FiltersProps>(defaultFilters);
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
+  const previousCommitted = useRef(committed);
+  const previousInitialSearch = useRef(initialSearch);
 
-  const { committed, clearSearch } = useSearch();
+  const navigateToPage = useCallback((nextPage: number) => {
+    setPage(nextPage);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPage > 1) params.set('page', String(nextPage));
+    else params.delete('page');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   useEffect(() => {
-    setPage(1);
+    const queryPage = Number(searchParams.get('page'));
+    setPage(Number.isInteger(queryPage) && queryPage > 0 ? queryPage : 1);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (previousCommitted.current !== committed) navigateToPage(1);
+    previousCommitted.current = committed;
     setFilters((prev) => ({ ...prev, search: committed }));
-  }, [committed]);
+  }, [committed, navigateToPage]);
 
   useEffect(() => {
-    setPage(1);
+    if (previousInitialSearch.current !== initialSearch) navigateToPage(1);
+    previousInitialSearch.current = initialSearch;
     setFilters((prev) => ({ ...prev, search: initialSearch }));
-  }, [initialSearch]);
+  }, [initialSearch, navigateToPage]);
 
   useEffect(() => {
     catalogService.getCategories().then((cats) => {
@@ -84,15 +108,15 @@ export default function ProductsView({ initialSearch = '' }: { initialSearch?: s
   }, []);
 
   const handleSetFilters = useCallback((update: Partial<FiltersProps>) => {
-    setPage(1);
+    navigateToPage(1);
     setFilters((prev) => ({ ...prev, ...update }));
-  }, []);
+  }, [navigateToPage]);
 
   const handleResetFilter = useCallback(() => {
-    setPage(1);
+    navigateToPage(1);
     clearSearch();
     setFilters(defaultFilters);
-  }, [clearSearch]);
+  }, [clearSearch, navigateToPage]);
 
   const canReset = JSON.stringify(filters) !== JSON.stringify(defaultFilters);
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
@@ -168,28 +192,10 @@ export default function ProductsView({ initialSearch = '' }: { initialSearch?: s
           count={totalPages}
           page={page}
           color="primary"
-          onChange={(_, value) => setPage(value)}
+          onChange={(_, value) => navigateToPage(value)}
           sx={{ mt: 8, mx: 'auto' }}
         />
       )}
-
-      <Box
-        component="section"
-        sx={{
-          maxWidth: "lg",
-          mx: 'auto',
-          mt: 5,
-          mb: 1,
-          textAlign: 'center',
-        }}
-      >
-        <Typography component="h1" variant="h4" sx={{ mb: 2, fontWeight: 700 }}>
-          Class D Amplifier Boards &amp; Audio Modules
-        </Typography>
-        <Typography component="p" variant="body1" color="text.secondary">
-          Extreme Amps manufactures high-efficiency Class D amplifier boards, 5.1 home theater kits, DSP audio decoders, and OEM audio PCB assemblies in Vellore, Tamil Nadu, India. Shop direct from the manufacturer — genuine products, competitive prices, fast shipping.
-        </Typography>
-      </Box>
     </DashboardContent>
   );
 }

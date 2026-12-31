@@ -49,12 +49,14 @@ export interface IProductDetail {
   Id: string;
   ProductCode: string;
   Name: string;
+  Keyword?: string | null;
   Description: string;
   Location: string;
   HSNCode: string;
   TaxRate: number;
   CategoryId: string;
   CategoryName: string;
+  CategoryNames?: string[] | null;
   IsActive: boolean;
   IsPublished: boolean;
   SelectedVariantId: string;
@@ -76,6 +78,7 @@ export interface ICatalogVariant {
   ProductId: string;
   ProductCode: string;
   ProductName: string;
+  ProductKeyword: string;
   ProductDescription: string;
   CategoryName: string;
   MetrixWeight: number;
@@ -92,6 +95,7 @@ export interface ICatalogPagedResult {
 export interface ICatalogCategory {
   Id: string;
   Name: string;
+  Description?: string | null;
 }
 
 export interface ICatalogFilter {

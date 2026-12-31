@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { HomeLayout } from '@/shared/layouts/home';
 import { CategoryView } from '../../../src/modules/product-catalog/components/CategoryView';
@@ -41,32 +42,67 @@ async function fetchCategoryProducts(categoryId: string): Promise<ICatalogVarian
   }
 }
 
+async function fetchCategories(): Promise<{ Id: string; Name: string; Description?: string | null }[]> {
+  if (!API_BASE) return [];
+  try {
+    const res = await fetch(`${API_BASE}/category`, {
+      headers: serverFetchHeaders(),
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
+    return [];
+  }
+}
+
 // ----------------------------------------------------------------------
 
 type Props = { params: Promise<{ categorySlug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categorySlug } = await params;
-  const categoryName = nameFromSlug(categorySlug);
+  const categoryId = idFromCategorySlug(categorySlug);
+  const [categories, products] = await Promise.all([
+    fetchCategories(),
+    fetchCategoryProducts(categoryId),
+  ]);
+  const category = categories.find((item) => item.Id.toLowerCase() === categoryId.toLowerCase());
+  const categoryName = category?.Name ?? nameFromSlug(categorySlug);
   const canonical = `${SITE_URL}/category/${categorySlug}`;
   const rawDesc = `Buy ${categoryName} online from Extreme Amps — Class D amplifier manufacturer in Vellore, India. Best prices, genuine products & fast shipping.`;
-  const description = rawDesc.length > 155 ? rawDesc.slice(0, 155) + '…' : rawDesc;
+  const storedDescription = category?.Description?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const descriptionSource = storedDescription || rawDesc;
+  const seoDescription = descriptionSource.slice(0, 155) + (descriptionSource.length > 155 ? '…' : '');
+  const keywords = [
+    categoryName,
+    ...products.flatMap((product) => [
+      product.ProductName,
+      ...(product.ProductKeyword?.split(',') ?? []),
+    ]),
+  ]
+    .map((keyword) => keyword?.trim())
+    .filter((keyword, index, allKeywords): keyword is string =>
+      Boolean(keyword) &&
+      allKeywords.findIndex((item) => item?.toLowerCase() === keyword?.toLowerCase()) === index
+    );
 
   return {
     title: `${categoryName} | Extreme Amps`,
-    description,
+    description: seoDescription,
+    keywords,
     alternates: { canonical },
     openGraph: {
       type: 'website',
       siteName: 'Extreme Amps',
       title: `${categoryName} | Extreme Amps`,
-      description,
+      description: seoDescription,
       url: canonical,
     },
     twitter: {
       card: 'summary',
       title: `${categoryName} | Extreme Amps`,
-      description,
+      description: seoDescription,
     },
     robots: { index: true, follow: true },
   };
@@ -143,7 +179,9 @@ export default async function CategoryPage({ params }: Props) {
         >
           {categoryName}
         </h1>
-        <CategoryView categoryName={categoryName} />
+        <Suspense fallback={null}>
+          <CategoryView categoryName={categoryName} />
+        </Suspense>
       </HomeLayout>
     </>
   );

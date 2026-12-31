@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { RouterLink } from '@/core/routes/components';
 import { useAppInfo } from '@/shared/contexts/AppInfoContext';
@@ -86,6 +86,9 @@ const AppFooter = () => {
           </Typography>
         </Box>
       </Box>
+      <Button component={RouterLink} href="/product-enquiry" size="small" color="inherit" sx={{ color: 'primary.light', textTransform: 'none' }}>
+        Request an Unavailable Product
+      </Button>
       <Box sx={{ mt: 1, display: 'none', flexWrap: 'wrap', justifyContent: 'center' }}>
         {[
           { href: '/terms-and-conditions', label: 'Terms & Conditions' },

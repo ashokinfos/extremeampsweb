@@ -15,8 +15,11 @@ import { CartDrawer } from '@/modules/product-catalog/components/cart-drawer';
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Fab from '@mui/material/Fab';
+import Tooltip from '@mui/material/Tooltip';
 import { useTheme, alpha } from '@mui/material/styles';
 import LoginIcon from '@mui/icons-material/Login';
+import ContactSupportOutlinedIcon from '@mui/icons-material/ContactSupportOutlined';
 
 import { homeLayoutVars } from './css-vars';
 import { layoutClasses } from '../core/classes';
@@ -179,6 +182,44 @@ export function HomeLayout({
   return (
     <SearchProvider>
       <CartDrawer />
+      <Tooltip title="Request a Product" placement="left">
+        <Fab
+          component={RouterLink}
+          href="/product-enquiry"
+          variant="extended"
+          aria-label="Request an unavailable product"
+          sx={{
+            position: 'fixed',
+            right: { xs: 16, sm: 24 },
+            bottom: { xs: 20, sm: 28 },
+            zIndex: theme.zIndex.speedDial,
+            gap: 1,
+            px: 2,
+            color: '#281300',
+            bgcolor: '#FF9D00',
+            whiteSpace: 'nowrap',
+            animation: 'requestProductPulse 2.4s ease-in-out infinite',
+            '@keyframes requestProductPulse': {
+              '0%, 100%': {
+                boxShadow: '0 4px 16px rgba(255, 126, 0, 0.3)',
+                backgroundColor: '#FF9D00',
+              },
+              '50%': {
+                boxShadow: '0 4px 26px 6px rgba(255, 106, 0, 0.65)',
+                backgroundColor: '#FFB52E',
+              },
+            },
+            '& .MuiSvgIcon-root': {
+              filter: 'drop-shadow(0 0 5px rgba(255, 75, 0, 0.9))',
+            },
+            '&:hover': { bgcolor: '#FFC04D' },
+            '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+          }}
+        >
+          <ContactSupportOutlinedIcon />
+          Request a Product
+        </Fab>
+      </Tooltip>
       <LayoutSection
         /** **************************************
          * @Header

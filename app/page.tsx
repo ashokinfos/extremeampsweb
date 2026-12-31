@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { HomeLayout } from '@/shared/layouts/home';
 import ProductsView from '@/modules/product-catalog/views/products-view';
@@ -106,11 +107,13 @@ export default async function HomePage() {
         {/*
           HomeHero is a client component — MUI sx function props live there.
           Plain serializable props (Id, Name, slug strings) are passed from server.
-        */}
-        <HomeHero categories={categoryItems} />
+        */}       
 
         {/* Client-side product grid — unchanged */}
-        <ProductsView />
+        <Suspense fallback={null}>
+          <ProductsView />
+        </Suspense>
+        <HomeHero categories={categoryItems} />
       </HomeLayout>
     </>
   );
