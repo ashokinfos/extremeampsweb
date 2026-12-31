@@ -19,25 +19,19 @@ const API_BASE = process.env.API_INTERNAL_BASE_URL ?? process.env.API_BASE_URL;
 async function fetchProduct(variantId: string) {
   if (!API_BASE) return null;
   try {
-    console.log('fetchProduct', { variantId });
-    console.log('fetchProduct', { url: `${API_BASE}/product/detail/variant/${variantId}` });
     const res = await fetch(`${API_BASE}/product/detail/variant/${variantId}`, {
       headers: serverFetchHeaders(),
       next: { revalidate: 3600 },
     });
-    
-    console.log('fetchProductResponse1', { status: res.status, ok: res.ok, url: res.url });
 
     if (res.status === 404) return { notFound: true as const };
     if (!res.ok) return null;
 
     const contentType = res.headers.get('content-type') ?? '';
     if (!contentType.includes('application/json')) return null;
-    
-    console.log('fetchProductResponse', { data: await res.json() });
+
     return res.json();
-  } catch (error) {
-    console.error('Error fetching product:', error);
+  } catch {
     return null;
   }
 }

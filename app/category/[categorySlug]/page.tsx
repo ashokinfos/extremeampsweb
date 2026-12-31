@@ -26,21 +26,16 @@ function nameFromSlug(slug: string): string {
 async function fetchCategoryProducts(categoryId: string): Promise<ICatalogVariant[]> {
   if (!API_BASE || !categoryId) return [];
   try {
-    console.log('fetchCategoryProducts', { categoryId });
-    console.log('fetchCategoryProducts', { url: `${API_BASE}/catalog` });
     const res = await fetch(`${API_BASE}/catalog`, {
       method: 'POST',
       headers: serverFetchHeaders(),
       body: JSON.stringify({ CategoryIds: [categoryId], Page: 1, PageSize: 12 }),
       next: { revalidate: 3600 },
     });
-    console.log('fetchCategoryProductsResponse1', { status: res.status, ok: res.ok, url: res.url });
     if (!res.ok) return [];
     const data = await res.json();
-    console.log('fetchCategoryProductsResponse', { data });
     return (data.Items ?? []) as ICatalogVariant[];
-  } catch (error) {
-    console.error('Error fetching category products:', error);  
+  } catch {
     return [];
   }
 }
