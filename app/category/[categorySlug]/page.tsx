@@ -25,7 +25,7 @@ function nameFromSlug(slug: string): string {
 
 async function fetchCategoryProducts(categoryId: string): Promise<ICatalogVariant[]> {
   if (!API_BASE || !categoryId) return [];
-  try {
+  try {    
     const res = await fetch(`${API_BASE}/catalog`, {
       method: 'POST',
       headers: serverFetchHeaders(),
